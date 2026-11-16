@@ -74,7 +74,7 @@ export async function getFeaturedBlogPosts(categorySlug?: string): Promise<BlogP
     .not("featured_order", "is", null)
     .order("featured_order", { ascending: true })
     .order("published_at", { ascending: false, nullsFirst: false })
-    .limit(3);
+    .limit(8);
   if (ids) query = query.in("id", ids);
   const { data, error } = await query;
   if (error) throw error;
@@ -88,7 +88,6 @@ export async function getPublishedBlogPosts(page = 0, pageSize = 9, categorySlug
     .from("BlogPosts")
     .select(fields)
     .eq("status", "published")
-    .is("featured_order", null)
     .order("published_at", { ascending: false, nullsFirst: false })
     .range(page * pageSize, page * pageSize + pageSize - 1);
   if (ids) query = query.in("id", ids);
