@@ -21,12 +21,12 @@ const OffersSection = () => {
         <span className="h-px w-[35px] bg-gradient-to-r from-transparent via-[#b8944a] to-transparent sm:w-[80px]" />
       </div>
 
-      <div className="mx-auto grid w-full grid-cols-1 gap-5">
+      <div className="mx-auto grid w-full grid-cols-1 gap-5 md:grid-cols-2">
         {data.map((offer) => (
           <Link
             key={offer.id}
             to={`/ofertas/${offer.slug}`}
-            className="group mx-auto flex w-full max-w-[720px] min-w-0 flex-col overflow-hidden rounded-[14px] border-[1.5px] border-[rgba(212,175,55,0.7)] bg-[#08000c] shadow-[0_0_10px_rgba(212,175,55,0.3)] transition-all duration-300 hover:shadow-[0_0_20px_rgba(212,175,55,0.65)] sm:rounded-[16px]"
+            className="group flex w-full min-w-0 flex-col overflow-hidden rounded-[14px] border-[1.5px] border-[rgba(212,175,55,0.7)] bg-[#08000c] shadow-[0_0_10px_rgba(212,175,55,0.3)] transition-all duration-300 hover:shadow-[0_0_20px_rgba(212,175,55,0.65)] sm:rounded-[16px]"
           >
             {offer.image_url && (
               <div className="w-full shrink-0 overflow-hidden bg-black">
