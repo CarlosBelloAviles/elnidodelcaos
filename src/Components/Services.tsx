@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import CategorySection from "./CategorySection";
 import { servicesData } from "../services/services";
+import OffersSection from "./OffersSection";
 
 const Services = () => {
   const { data } = useQuery({
@@ -60,10 +61,10 @@ const Services = () => {
 
       {/* CATEGORÍAS */}
       {data?.map((categoria) => (
-        <CategorySection
-          key={categoria.id}
-          categoria={categoria}
-        />
+        <div key={categoria.id}>
+          {categoria.slug === "tarot-oraculos" && <OffersSection />}
+          <CategorySection categoria={categoria} />
+        </div>
       ))}
     </section>
   );

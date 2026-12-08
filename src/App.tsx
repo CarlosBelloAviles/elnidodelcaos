@@ -3,6 +3,7 @@ import Footer from "./Components/Footer";
 import Navbar from "./Components/Navbar";
 import Home from "./Page/Home";
 import ProductDetail from "./Page/ProductDetails";
+import OfferDetail from "./Page/OfferDetail";
 import BlogIndexPage from "./features/blog/BlogIndexPage";
 import BlogArticlePage from "./features/blog/BlogArticlePage";
 import ErrorBoundary from "./Components/ErrorBoundary";
@@ -60,6 +61,14 @@ function App() {
           {/* Compatibilidad con enlaces antiguos */}
           <Route path="/blog" element={<Navigate to="/grimorio" replace />} />
           <Route path="/blog/:slug" element={<LegacyBlogArticleRedirect />} />
+          <Route
+            path="/ofertas/:slug"
+            element={
+              <ErrorBoundary>
+                <OfferDetail />
+              </ErrorBoundary>
+            }
+          />
           <Route
             path="/servicios/:slug"
             element={
