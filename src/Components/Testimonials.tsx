@@ -14,6 +14,30 @@ const Testimonials = () => {
     queryFn: getTestimonials,
   });
 
+  // Permite que los enlaces con #testimonios funcionen también cuando
+  // la sección aparece después de cargar sus datos de forma asíncrona.
+  useEffect(() => {
+    if (isLoading || window.location.hash !== "#testimonios") return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const section = document.getElementById("testimonios");
+      if (!section) return;
+
+      const nav = document.querySelector("nav");
+      const navHeight = nav instanceof HTMLElement
+        ? nav.getBoundingClientRect().height
+        : 0;
+      const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+
+      window.scrollTo({
+        top: Math.max(0, sectionTop - navHeight),
+        behavior: "auto",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [isLoading, testimonials.length]);
+
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const touchStartX = useRef<number | null>(null);
 
