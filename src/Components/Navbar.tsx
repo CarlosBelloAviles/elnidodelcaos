@@ -13,7 +13,18 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const clearSectionHash = () => {
+    if (window.location.hash) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+  };
+
   const scrollToSection = (id: string) => {
+    clearSectionHash();
     setMenuOpen(false);
     if (location.pathname !== "/") {
       navigate("/", { state: { scrollTo: id } });
@@ -42,6 +53,7 @@ const Navbar = () => {
   }, [menuOpen, moreOpen]);
 
   const goHome = () => {
+    clearSectionHash();
     setMenuOpen(false);
     if (location.pathname === "/") {
       window.scrollTo({ top: 0, behavior: "smooth" });
