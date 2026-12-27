@@ -207,6 +207,28 @@ ${urls.join("\n")}
       }
     }
 
+    // Canonicalizar las rutas del Grimorio en una sola redirección.
+    // También convierte las antiguas rutas /blog/... directamente a /grimorio/...
+    const isLegacyBlogPath =
+      url.pathname === "/blog/" || url.pathname.startsWith("/blog/");
+    const isGrimorioPath =
+      url.pathname === "/grimorio/" || url.pathname.startsWith("/grimorio/");
+
+    if ((isLegacyBlogPath || isGrimorioPath) && url.pathname.endsWith("/")) {
+      const cleanPath = url.pathname.replace(/\\/+$/, "");
+      const canonicalPath = isLegacyBlogPath
+        ? "/grimorio" + cleanPath.slice("/blog".length)
+        : cleanPath;
+
+      return withSecurityHeaders(new Response(null, {
+        status: 301,
+        headers: {
+          Location: url.origin + canonicalPath + url.search,
+          "Cache-Control": "public, max-age=86400",
+        },
+      }));
+    }
+
     if (url.pathname === "/blog" || url.pathname.startsWith("/blog/")) {
       const suffix = url.pathname.slice("/blog".length);
       return withSecurityHeaders(new Response(null, {
@@ -315,7 +337,24 @@ ${urls.join("\n")}
           headers,
         }));
       } catch (error) {
-        console.error("Blog SEO: unexpected error.", error);
+        console.error("Blog SEO: temporary lookup failure.", error);
+
+        // Un fallo de Supabase no significa que el artículo no exista.
+        // Entregamos la SPA con 503 para que los navegadores puedan cargarla
+        // y los rastreadores reintenten la consulta más adelante.
+        const assetResponse = await env.ASSETS.fetch(
+          new Request(new URL("/", request.url), request),
+        );
+        const headers = new Headers(assetResponse.headers);
+        headers.set("Content-Type", "text/html; charset=UTF-8");
+        headers.set("Cache-Control", "no-store");
+        headers.set("Retry-After", "300");
+
+        return withSecurityHeaders(new Response(assetResponse.body, {
+          status: 503,
+          statusText: "Service Unavailable",
+          headers,
+        }));
       }
     }
 
