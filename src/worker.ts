@@ -277,10 +277,11 @@ ${urls.join("\n")}
         let image = "https://elnidodelcaos.cl/seo_nido.png";
         let imageAlt = "El Grimorio de El Nido del Caos";
         let ogType = "website";
+        let structuredDataScript = "";
 
         if (!isBlogIndex) {
           const endpoint = new URL(supabase.url + "/rest/v1/BlogPosts");
-          endpoint.searchParams.set("select", "title,slug,meta_title,meta_description,cover_image_url,cover_image_alt");
+          endpoint.searchParams.set("select", "title,slug,meta_title,meta_description,cover_image_url,cover_image_alt,published_at");
           endpoint.searchParams.set("slug", "eq." + slug);
           endpoint.searchParams.set("status", "eq.published");
           endpoint.searchParams.set("limit", "1");
@@ -298,6 +299,7 @@ ${urls.join("\n")}
             meta_description: string | null;
             cover_image_url: string | null;
             cover_image_alt: string | null;
+            published_at: string | null;
           }[];
           const article = articles[0];
 
@@ -318,6 +320,20 @@ ${urls.join("\n")}
           image = normalizeSocialImage(article.cover_image_url || image);
           imageAlt = article.cover_image_alt || article.title;
           ogType = "article";
+          const articleStructuredData = {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            "headline": article.title,
+            "description": description,
+            "image": [image],
+            "mainEntityOfPage": { "@type": "WebPage", "@id": canonical },
+            "url": canonical,
+            "inLanguage": "es-CL",
+            "publisher": { "@id": "https://elnidodelcaos.cl/#organization" },
+            "isPartOf": { "@id": "https://elnidodelcaos.cl/#website" },
+            ...(article.published_at ? { "datePublished": article.published_at } : {}),
+          };
+          structuredDataScript = JSON.stringify(articleStructuredData).replace(/</g, "\\u003c");
         }
 
         const assetResponse = await env.ASSETS.fetch(new Request(new URL("/", request.url), request));
@@ -350,6 +366,7 @@ ${urls.join("\n")}
           '<meta name="twitter:title" content="' + escapeHtml(title) + '">',
           '<meta name="twitter:description" content="' + escapeHtml(description) + '">',
           '<meta name="twitter:image" content="' + escapeHtml(socialImage) + '">',
+          ...(structuredDataScript ? ['<script type="application/ld+json">' + structuredDataScript + '</script>'] : []),
         ].join("\n");
 
         const modifiedHtml = cleanedHtml.replace(/<\/head>/i, tags + "\n</head>");
