@@ -169,7 +169,6 @@ Sitemap: https://elnidodelcaos.cl/sitemap.xml
         const blogPosts = blogResponse.ok
           ? (await blogResponse.json() as { slug: string | null; published_at: string | null }[])
           : [];
-        const blogSlugs = [...new Set(blogPosts.map((post) => post.slug?.trim()).filter((slug): slug is string => Boolean(slug)))];
 
         const urls = [
           `
@@ -354,7 +353,7 @@ structuredDataScript = JSON.stringify({
               { ...articleStructuredData, "@context": undefined },
               { ...breadcrumbStructuredData, "@context": undefined },
             ],
-          }).replace(/</g, "\\\\u003c");
+          }).replace(/</g, "\\u003c");
         }
 
         const assetResponse = await env.ASSETS.fetch(new Request(new URL("/", request.url), request));
@@ -531,7 +530,7 @@ structuredDataScript = JSON.stringify({
                 "provider": { "@id": "https://elnidodelcaos.cl/#organization" },
                 "areaServed": { "@type": "Country", "name": "Chile" },
               };
-              const serviceJsonLd = JSON.stringify(serviceStructuredData).replace(/</g, "\\\\u003c");
+              const serviceJsonLd = JSON.stringify(serviceStructuredData).replace(/</g, "\\u003c");
               const imageDimensions = "";
 
               const seoTags = `\n<script type="application/ld+json">${serviceJsonLd}</script>
