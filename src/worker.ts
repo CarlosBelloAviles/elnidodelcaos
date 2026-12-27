@@ -280,11 +280,12 @@ ${urls.join("\n")}
         let image = "https://elnidodelcaos.cl/seo_nido.png";
         let imageAlt = "El Grimorio de El Nido del Caos";
         let ogType = "website";
-        let structuredDataScript = "";
+let structuredDataScript = "";
+        let articleForHtml: { title: string; meta_description: string | null; content: unknown; cover_image_url: string | null; cover_image_alt: string | null } | null = null;
 
         if (!isBlogIndex) {
           const endpoint = new URL(supabase.url + "/rest/v1/BlogPosts");
-          endpoint.searchParams.set("select", "title,slug,meta_title,meta_description,cover_image_url,cover_image_alt,published_at");
+endpoint.searchParams.set("select", "title,slug,meta_title,meta_description,cover_image_url,cover_image_alt,published_at,content");
           endpoint.searchParams.set("slug", "eq." + slug);
           endpoint.searchParams.set("status", "eq.published");
           endpoint.searchParams.set("limit", "1");
@@ -302,7 +303,8 @@ ${urls.join("\n")}
             meta_description: string | null;
             cover_image_url: string | null;
             cover_image_alt: string | null;
-            published_at: string | null;
+published_at: string | null;
+            content: unknown;
           }[];
           const article = articles[0];
 
@@ -317,7 +319,8 @@ ${urls.join("\n")}
             }));
           }
 
-          title = (article.meta_title?.trim() || article.title).replace(/\s+/g, " ").trim() + " | El Grimorio";
+articleForHtml = article;
+          title = (article.meta_title?.trim() || article.title)
           description = article.meta_description?.trim() || "Explora esta lectura de El Grimorio de El Nido del Caos.";
           canonical = "https://elnidodelcaos.cl/grimorio/" + encodeURIComponent(article.slug);
           image = normalizeSocialImage(article.cover_image_url || image);
@@ -345,7 +348,13 @@ ${urls.join("\n")}
               { "@type": "ListItem", "position": 3, "name": article.title, "item": canonical },
             ],
           };
-          structuredDataScript = [articleStructuredData, breadcrumbStructuredData]
+structuredDataScript = JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              { ...articleStructuredData, "@context": undefined },
+              { ...breadcrumbStructuredData, "@context": undefined },
+            ],
+          }).replace(/</g, "\\\\u003c");
             .map((schema) => JSON.stringify(schema).replace(/</g, "\\\\u003c"))
             .join("\\n");
         }
@@ -383,7 +392,11 @@ ${urls.join("\n")}
           ...(structuredDataScript ? ['<script type="application/ld+json">' + structuredDataScript + '</script>'] : []),
         ].join("\n");
 
-        const modifiedHtml = cleanedHtml.replace(/<\/head>/i, tags + "\n</head>");
+const modifiedHtmlWithHead = cleanedHtml.replace(/<\\/head>/i, tags + "\\n</head>");
+        const articleHtml = articleForHtml ? renderBlogArticleHtml(articleForHtml) : "";
+        const modifiedHtml = articleHtml
+          ? modifiedHtmlWithHead.replace('<div id="root"></div>', '<div id="root">' + articleHtml + '</div>')
+          : modifiedHtmlWithHead;
         const headers = new Headers(assetResponse.headers);
         headers.set("Content-Type", "text/html; charset=UTF-8");
         headers.set("Cache-Control", "no-cache, must-revalidate");
@@ -766,6 +779,52 @@ async function handleBlogInteraction(request: Request, env: Env, pathname: strin
     console.error("Blog interaction request failed.", error);
     return json({ error: "Service temporarily unavailable" }, 503);
   }
+}
+
+function renderBlogArticleHtml(article: {
+  title: string;
+  meta_description: string | null;
+  content: unknown;
+  cover_image_url: string | null;
+  cover_image_alt: string | null;
+}): string {
+  const body = article.content && typeof article.content === "object"
+    ? article.content as { content?: unknown[] }
+    : {};
+  const blocks = Array.isArray(body.content) ? body.content : [];
+  const rendered = blocks.map(renderBlogNode).join("");
+  const description = article.meta_description?.trim() || "";
+  const image = article.cover_image_url && /^https:\/\//i.test(article.cover_image_url)
+    ? '<img src="' + escapeHtml(article.cover_image_url) + '" alt="' + escapeHtml(article.cover_image_alt || article.title) + '" loading="lazy">'
+    : "";
+  return '<main class="seo-readable-content"><article><header><h1>' +
+    escapeHtml(article.title) + '</h1>' +
+    (description ? '<p>' + escapeHtml(description) + '</p>' : '') +
+    image + '</header><div>' + rendered + '</div></article></main>';
+}
+
+function renderBlogNode(value: unknown): string {
+  if (!value || typeof value !== "object") return "";
+  const node = value as { type?: unknown; text?: unknown; content?: unknown; attrs?: Record<string, unknown> };
+  const type = typeof node.type === "string" ? node.type : "";
+  const children = Array.isArray(node.content) ? node.content.map(renderBlogNode).join("") : "";
+  const text = typeof node.text === "string" ? escapeHtml(node.text) : "";
+  if (type === "text") return text;
+  if (type === "paragraph") return '<p>' + children + '</p>';
+  if (type === "heading") {
+    const tag = Number(node.attrs?.level) === 3 ? "h3" : "h2";
+    return '<' + tag + '>' + children + '</' + tag + '>';
+  }
+  if (type === "bulletList") return '<ul>' + children + '</ul>';
+  if (type === "orderedList") return '<ol>' + children + '</ol>';
+  if (type === "listItem") return '<li>' + children + '</li>';
+  if (type === "blockquote") return '<blockquote>' + children + '</blockquote>';
+  if (type === "horizontalRule") return '<hr>';
+  if (type === "table") return '<table><tbody>' + children + '</tbody></table>';
+  if (type === "tableRow") return '<tr>' + children + '</tr>';
+  if (type === "tableHeader") return '<th>' + children + '</th>';
+  if (type === "tableCell") return '<td>' + children + '</td>';
+  return children || text;
 }
 
 function normalizeSocialImage(value: string): string {
