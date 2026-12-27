@@ -215,7 +215,7 @@ ${urls.join("\n")}
       url.pathname === "/grimorio/" || url.pathname.startsWith("/grimorio/");
 
     if ((isLegacyBlogPath || isGrimorioPath) && url.pathname.endsWith("/")) {
-      const cleanPath = url.pathname.replace(/\\/+$/, "");
+      const cleanPath = url.pathname.replace(/\/+$/, "");
       const canonicalPath = isLegacyBlogPath
         ? "/grimorio" + cleanPath.slice("/blog".length)
         : cleanPath;
