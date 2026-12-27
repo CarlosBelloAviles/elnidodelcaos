@@ -336,7 +336,18 @@ ${urls.join("\n")}
             "isPartOf": { "@id": "https://elnidodelcaos.cl/#website" },
             ...(article.published_at ? { "datePublished": article.published_at } : {}),
           };
-          structuredDataScript = JSON.stringify(articleStructuredData).replace(/</g, "\\u003c");
+          const breadcrumbStructuredData = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://elnidodelcaos.cl/" },
+              { "@type": "ListItem", "position": 2, "name": "El Grimorio", "item": "https://elnidodelcaos.cl/grimorio" },
+              { "@type": "ListItem", "position": 3, "name": article.title, "item": canonical },
+            ],
+          };
+          structuredDataScript = [articleStructuredData, breadcrumbStructuredData]
+            .map((schema) => JSON.stringify(schema).replace(/</g, "\\\\u003c"))
+            .join("\\n");
         }
 
         const assetResponse = await env.ASSETS.fetch(new Request(new URL("/", request.url), request));
@@ -498,9 +509,21 @@ ${urls.join("\n")}
                   "",
                 );
 
+              const serviceStructuredData = {
+                "@context": "https://schema.org",
+                "@type": "Service",
+                "name": product.name,
+                "description": description,
+                "url": canonical,
+                "image": image,
+                "serviceType": product.name,
+                "provider": { "@id": "https://elnidodelcaos.cl/#organization" },
+                "areaServed": { "@type": "Country", "name": "Chile" },
+              };
+              const serviceJsonLd = JSON.stringify(serviceStructuredData).replace(/</g, "\\\\u003c");
               const imageDimensions = "";
 
-              const seoTags = `
+              const seoTags = `\n<script type="application/ld+json">${serviceJsonLd}</script>
 <title>${escapeHtml(title)}</title>
 
 <meta
