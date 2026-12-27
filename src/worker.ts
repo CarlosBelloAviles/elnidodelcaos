@@ -355,8 +355,6 @@ structuredDataScript = JSON.stringify({
               { ...breadcrumbStructuredData, "@context": undefined },
             ],
           }).replace(/</g, "\\\\u003c");
-            .map((schema) => JSON.stringify(schema).replace(/</g, "\\\\u003c"))
-            .join("\\n");
         }
 
         const assetResponse = await env.ASSETS.fetch(new Request(new URL("/", request.url), request));
@@ -392,7 +390,7 @@ structuredDataScript = JSON.stringify({
           ...(structuredDataScript ? ['<script type="application/ld+json">' + structuredDataScript + '</script>'] : []),
         ].join("\n");
 
-const modifiedHtmlWithHead = cleanedHtml.replace(/<\\/head>/i, tags + "\\n</head>");
+        const modifiedHtmlWithHead = cleanedHtml.replace(/<\/head>/i, tags + "\n</head>");
         const articleHtml = articleForHtml ? renderBlogArticleHtml(articleForHtml) : "";
         const modifiedHtml = articleHtml
           ? modifiedHtmlWithHead.replace('<div id="root"></div>', '<div id="root">' + articleHtml + '</div>')
