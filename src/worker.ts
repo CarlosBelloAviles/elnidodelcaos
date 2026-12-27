@@ -160,15 +160,16 @@ Sitemap: https://elnidodelcaos.cl/sitemap.xml
         ];
 
         const blogResponse = await fetch(
-          `${supabase.url}/rest/v1/BlogPosts?select=slug,published_at&status=eq.published&slug=not.is.null`,
+          `${supabase.url}/rest/v1/BlogPosts?select=slug&status=eq.published&slug=not.is.null`,
           { headers: supabase.headers },
         );
         if (!blogResponse.ok) {
           console.error("Sitemap: blog query failed.", { status: blogResponse.status });
         }
         const blogPosts = blogResponse.ok
-          ? (await blogResponse.json() as { slug: string | null; published_at: string | null }[])
+          ? (await blogResponse.json() as { slug: string | null }[])
           : [];
+        const blogSlugs = [...new Set(blogPosts.map((post) => post.slug?.trim()).filter((slug): slug is string => Boolean(slug)))];
 
         const urls = [
           `
@@ -181,12 +182,9 @@ Sitemap: https://elnidodelcaos.cl/sitemap.xml
           <loc>https://elnidodelcaos.cl/grimorio</loc>
         </url>
       `,
-          ...blogPosts
-            .filter((post): post is { slug: string; published_at: string | null } => Boolean(post.slug?.trim()))
-            .map((post) => `
+          ...blogSlugs.map((slug) => `
         <url>
-          <loc>https://elnidodelcaos.cl/grimorio/${escapeXml(encodeURIComponent(post.slug))}</loc>
-          ${post.published_at && !Number.isNaN(Date.parse(post.published_at)) ? "<lastmod>" + new Date(post.published_at).toISOString() + "</lastmod>" : ""}
+          <loc>https://elnidodelcaos.cl/grimorio/${escapeXml(encodeURIComponent(slug))}</loc>
         </url>
       `),
 
@@ -519,18 +517,6 @@ structuredDataScript = JSON.stringify({
                   "",
                 );
 
-              const serviceStructuredData = {
-                "@context": "https://schema.org",
-                "@type": "Service",
-                "name": product.name,
-                "description": description,
-                "url": canonical,
-                "image": image,
-                "serviceType": product.name,
-                "provider": { "@id": "https://elnidodelcaos.cl/#organization" },
-                "areaServed": { "@type": "Country", "name": "Chile" },
-              };
-              const serviceJsonLd = JSON.stringify(serviceStructuredData).replace(/</g, "\\u003c");
               const imageDimensions = "";
 
               const seoTags = `\n<script type="application/ld+json">${serviceJsonLd}</script>
