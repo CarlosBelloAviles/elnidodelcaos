@@ -73,8 +73,33 @@ export default {
     if (url.pathname === "/robots.txt") {
       return withSecurityHeaders(
         new Response(
-          `User-agent: *
+          `# Buscadores y asistentes que pueden consultar contenido público.
+User-agent: OAI-SearchBot
 Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+# Bots de entrenamiento: no autorizados a rastrear el sitio.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+# Regla general para el resto de rastreadores.
+User-agent: *
+Allow: /
+
 Sitemap: https://elnidodelcaos.cl/sitemap.xml
 `,
           {
