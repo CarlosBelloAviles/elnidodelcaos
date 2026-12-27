@@ -160,14 +160,14 @@ Sitemap: https://elnidodelcaos.cl/sitemap.xml
         ];
 
         const blogResponse = await fetch(
-          `${supabase.url}/rest/v1/BlogPosts?select=slug&status=eq.published&slug=not.is.null`,
+          `${supabase.url}/rest/v1/BlogPosts?select=slug,published_at&status=eq.published&slug=not.is.null`,
           { headers: supabase.headers },
         );
         if (!blogResponse.ok) {
           console.error("Sitemap: blog query failed.", { status: blogResponse.status });
         }
         const blogPosts = blogResponse.ok
-          ? (await blogResponse.json() as { slug: string | null }[])
+          ? (await blogResponse.json() as { slug: string | null; published_at: string | null }[])
           : [];
         const blogSlugs = [...new Set(blogPosts.map((post) => post.slug?.trim()).filter((slug): slug is string => Boolean(slug)))];
 
@@ -182,9 +182,12 @@ Sitemap: https://elnidodelcaos.cl/sitemap.xml
           <loc>https://elnidodelcaos.cl/grimorio</loc>
         </url>
       `,
-          ...blogSlugs.map((slug) => `
+          ...blogPosts
+            .filter((post): post is { slug: string; published_at: string | null } => Boolean(post.slug?.trim()))
+            .map((post) => `
         <url>
-          <loc>https://elnidodelcaos.cl/grimorio/${escapeXml(encodeURIComponent(slug))}</loc>
+          <loc>https://elnidodelcaos.cl/grimorio/${escapeXml(encodeURIComponent(post.slug))}</loc>
+          ${post.published_at && !Number.isNaN(Date.parse(post.published_at)) ? "<lastmod>" + new Date(post.published_at).toISOString() + "</lastmod>" : ""}
         </url>
       `),
 
