@@ -517,9 +517,24 @@ structuredDataScript = JSON.stringify({
                   "",
                 );
 
+              const serviceStructuredData = {
+                "@context": "https://schema.org",
+                "@type": "Service",
+                "name": product.name,
+                "description": description,
+                "url": canonical,
+                ...(product.img_url ? { "image": image } : {}),
+                "provider": {
+                  "@type": "Organization",
+                  "name": "El Nido del Caos",
+                  "url": "https://elnidodelcaos.cl/",
+                },
+              };
+              const serviceJsonLd = JSON.stringify(serviceStructuredData).replace(/</g, "\\u003c");
+
               const imageDimensions = "";
 
-              const seoTags = `\n<script type="application/ld+json">${serviceJsonLd}</script>
+              const seoTags = `\n<script type="application/ld+json">${serviceJsonLd}</script>`;
 <title>${escapeHtml(title)}</title>
 
 <meta
