@@ -534,7 +534,7 @@ structuredDataScript = JSON.stringify({
 
               const imageDimensions = "";
 
-              const seoTags = `\n<script type="application/ld+json">${serviceJsonLd}</script>`;
+              const seoTags = `\n<script type="application/ld+json">${serviceJsonLd}</script>
 <title>${escapeHtml(title)}</title>
 
 <meta
